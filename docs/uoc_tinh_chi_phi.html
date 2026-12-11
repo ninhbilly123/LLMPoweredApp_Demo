@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ước Tính Chi Phí — Issue Triage Mini-App (BTVN#1)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-soft: #ecfdf5;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 32px 20px 64px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #ffffff;
+      padding: 32px 36px;
+      border-radius: 16px;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.16);
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.85rem;
+      letter-spacing: -0.02em;
+    }
+
+    header p {
+      margin: 0;
+      opacity: 0.92;
+      font-size: 0.98rem;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .badge {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--primary);
+    }
+
+    .kpi-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 28px;
+      margin-bottom: 22px;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.25rem;
+      border-bottom: 2px solid var(--primary-soft);
+      padding-bottom: 8px;
+      color: #1e293b;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      color: #334155;
+      margin-top: 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      text-align: left;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    td.num, th.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr.total-row td {
+      background: var(--primary-soft);
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.55;
+    }
+
+    .callout {
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin: 14px 0;
+      font-size: 0.93rem;
+    }
+
+    .callout-info {
+      background: var(--primary-soft);
+      border-left: 4px solid var(--primary);
+    }
+
+    .callout-warn {
+      background: var(--warn-soft);
+      border-left: 4px solid var(--warn);
+    }
+
+    .callout-success {
+      background: var(--success-soft);
+      border-left: 4px solid var(--success);
+    }
+
+    code {
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 0.88em;
+    }
+
+    pre code {
+      background: transparent;
+      padding: 0;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 28px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Báo Cáo Ước Tính Chi Phí — Issue Triage Mini-App</h1>
+      <p>Bài tập về nhà #1 (BTVN#1) — Đo token thực tế trên input mẫu, nêu giả định giá và dự toán chi phí vận hành 10.000 issue/tháng.</p>
+      <div class="badge-row">
+        <span class="badge">Model: gemini-3.5-flash-lite</span>
+        <span class="badge">Lưu lượng: 10.000 issue/tháng</span>
+        <span class="badge">Luồng: Linear 2-turn (1 tool call)</span>
+      </div>
+    </header>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Token / 1 Issue Mẫu</div>
+        <div class="kpi-value">1.794 in / 96 out</div>
+        <div class="kpi-sub">Tổng 1.890 tokens (2 lượt gọi có tool)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Free Tier (Dev/Test)</div>
+        <div class="kpi-value" style="color: var(--success);">$0.00 / tháng</div>
+        <div class="kpi-sub">Giới hạn rate limit (RPM/RPD)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Paid Tier (10k Issue)</div>
+        <div class="kpi-value">$7.78 / tháng</div>
+        <div class="kpi-sub">~$0.000778 / issue (~200k VND/tháng)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Kịch Bản Issue Dài</div>
+        <div class="kpi-value" style="color: var(--warn);">$10.88 / tháng</div>
+        <div class="kpi-sub">Kèm stack trace ~500 token/issue</div>
+      </div>
+    </div>
+
+    <section>
+      <h2>1. Đo Token Của Input Mẫu</h2>
+      <p>
+        Đo bằng script <code>python main.py --count-tokens</code> (trong <code>src/issue_triage/token_counter.py</code>).
+        Khi cấu hình <code>GEMINI_API_KEY</code>, script gọi trực tiếp <code>client.models.count_tokens()</code> của Google GenAI SDK;
+        khi chạy offline chưa có key, script dùng bộ ước lượng subword chuẩn hóa.
+      </p>
+
+      <h3>Input mẫu (Issue phần mềm thực tế)</h3>
+      <pre><code>Production checkout API is returning HTTP 500 for 100% of users since 14:05 UTC after release v2.18.0.
+Customers cannot complete payments on web or mobile, and Stripe webhook retries are failing with database connection timeout errors.</code></pre>
+
+      <h3>Bảng phân rã số token đo được cho 1 issue (luồng tuyến tính có 1 tool call)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Thành phần</th>
+            <th>Vai trò trong luồng</th>
+            <th class="num">Input tokens</th>
+            <th class="num">Output tokens</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Lượt 1 — System Instruction</strong></td>
+            <td>Quy tắc phân loại, rubric P0–P3, hướng dẫn dùng tool &amp; chống injection</td>
+            <td class="num">487</td>
+            <td class="num">0</td>
+          </tr>
+          <tr>
+            <td><strong>Lượt 1 — User Prompt</strong></td>
+            <td>Template bọc <code>&lt;issue_description&gt;</code> chứa mô tả issue mẫu</td>
+            <td class="num">84</td>
+            <td class="num">0</td>
+          </tr>
+          <tr>
+            <td><strong>Lượt 1 — Tool Declaration</strong></td>
+            <td>Khai báo 1 tool duy nhất <code>lookup_component_sla(component)</code></td>
+            <td class="num">122</td>
+            <td class="num">0</td>
+          </tr>
+          <tr>
+            <td><strong>Lượt 1 — Model Tool Call</strong></td>
+            <td>Model trả về yêu cầu gọi <code>lookup_component_sla("payments")</code></td>
+            <td class="num">0</td>
+            <td class="num">22</td>
+          </tr>
+          <tr>
+            <td><strong>Lượt 2 — Context lặp lại + Tool Result</strong></td>
+            <td>System (487) + User (84) + Tool Call (22) + Tool Result JSON (54)</td>
+            <td class="num">647</td>
+            <td class="num">0</td>
+          </tr>
+          <tr>
+            <td><strong>Lượt 2 — Structured Output Schema</strong></td>
+            <td>JSON Schema của Pydantic model <code>IssueTriage</code></td>
+            <td class="num">454</td>
+            <td class="num">0</td>
+          </tr>
+          <tr>
+            <td><strong>Lượt 2 — Final Response JSON</strong></td>
+            <td>Object <code>IssueTriage</code> hợp lệ (status, severity, component, urgent, reason)</td>
+            <td class="num">0</td>
+            <td class="num">74</td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="2">Tổng cộng cho 1 issue mẫu (Lượt 1 + Lượt 2)</td>
+            <td class="num">1.794</td>
+            <td class="num">96</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-info">
+        <strong>Nhận xét:</strong> Phần lớn input token đến từ <code>system_instruction</code> (gửi ở cả 2 lượt) và <code>response_schema</code> ở lượt 2.
+        Nếu sau này cần tối ưu ở quy mô lớn hơn, có thể rút gọn mô tả trong schema/prompt hoặc bật Context Caching của Gemini API.
+      </div>
+    </section>
+
+    <section>
+      <h2>2. Giả Định Giá (Pricing Assumptions)</h2>
+      <p>
+        Hệ thống sử dụng model <strong><code>gemini-3.5-flash-lite</code></strong> qua Google Gemini API.
+        Để đánh giá khách quan giữa môi trường học tập/thử nghiệm và vận hành thực tế 10.000 issue/tháng, ta nêu rõ cả hai gói giá:
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Gói dịch vụ (Tier)</th>
+            <th class="num">Giá Input / 1M tokens</th>
+            <th class="num">Giá Output / 1M tokens</th>
+            <th>Ghi chú áp dụng</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Gemini 3.5 Flash-Lite — Free Tier</strong></td>
+            <td class="num">$0.00</td>
+            <td class="num">$0.00</td>
+            <td>Phù hợp làm bài tập, dev/test. Bị giới hạn RPM/RPD và không có SLA bảo mật dữ liệu production.</td>
+          </tr>
+          <tr>
+            <td><strong>Gemini 3.5 Flash-Lite — Paid Tier</strong></td>
+            <td class="num">$0.30</td>
+            <td class="num">$2.50</td>
+            <td><strong>Giả định chính cho ước tính production 10.000 issue/tháng</strong> (không dùng dữ liệu để train, có quota cao).</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-warn">
+        <strong>Lưu ý về Free Tier với 10.000 issue/tháng:</strong> 10.000 issue/tháng tương đương ~333 issue/ngày (~666 API calls/ngày vì mỗi issue gồm 2 lượt gọi).
+        Dù có thể nằm trong hạn mức ngày nếu lưu lượng đều, trong thực tế production issue thường dồn đột biến khi có sự cố (spike traffic) dễ chạm giới hạn RPM của Free Tier, đồng thời cần cam kết bảo mật dữ liệu nội bộ — do đó cần lập ngân sách theo <strong>Paid Tier</strong>.
+      </div>
+    </section>
+
+    <section>
+      <h2>3. Ước Tính Chi Phí Cho 10.000 Issue / Tháng</h2>
+
+      <h3>Công thức tính (Kịch bản chuẩn — Paid Tier)</h3>
+      <pre><code>Tổng Input Tokens / tháng  = 10.000 × 1.794 = 17.940.000 tokens (17,94M)
+Tổng Output Tokens / tháng = 10.000 × 96    =    960.000 tokens (0,96M)
+
+Chi phí Input  = 17,94 × $0.30 = $5.382
+Chi phí Output =  0,96 × $2.50 = $2.400
+-------------------------------------------------
+TỔNG CHI PHÍ   = $5.382 + $2.400 = $7.782 / tháng
+Chi phí / issue = $7.782 / 10.000 = $0.000778 / issue</code></pre>
+
+      <h3>So sánh các kịch bản vận hành (10.000 issue/tháng)</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Kịch bản</th>
+            <th class="num">Input / issue</th>
+            <th class="num">Output / issue</th>
+            <th class="num">Chi phí Input</th>
+            <th class="num">Chi phí Output</th>
+            <th class="num">Tổng / tháng (USD)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Tiết kiệm</strong> (issue ngắn, ~20% bỏ qua tool)</td>
+            <td class="num">1.450</td>
+            <td class="num">85</td>
+            <td class="num">$4.350</td>
+            <td class="num">$2.125</td>
+            <td class="num"><strong>$6.48</strong></td>
+          </tr>
+          <tr class="total-row">
+            <td><strong>Chuẩn</strong> (đo trực tiếp từ input mẫu)</td>
+            <td class="num">1.794</td>
+            <td class="num">96</td>
+            <td class="num">$5.382</td>
+            <td class="num">$2.400</td>
+            <td class="num"><strong>$7.78</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Issue dài</strong> (kèm log / stack trace ~500 token)</td>
+            <td class="num">2.626</td>
+            <td class="num">120</td>
+            <td class="num">$7.878</td>
+            <td class="num">$3.000</td>
+            <td class="num"><strong>$10.88</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Free Tier</strong> (môi trường dev/học tập)</td>
+            <td class="num">1.794</td>
+            <td class="num">96</td>
+            <td class="num">$0.000</td>
+            <td class="num">$0.000</td>
+            <td class="num"><strong>$0.00</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-success">
+        <strong>Kết luận:</strong> Với <code>gemini-3.5-flash-lite</code>, chi phí phân loại tự động <strong>10.000 issue/tháng</strong>
+        rất thấp — chỉ khoảng <strong>$7.78/tháng</strong> (~200.000 VNĐ) ở kịch bản chuẩn và tối đa ~<strong>$10.88/tháng</strong>
+        ngay cả khi issue chứa nhiều stack trace.
+      </div>
+    </section>
+
+    <footer>
+      Tài liệu thuộc bài tập BTVN#1 — Issue Triage Mini-App &bull; Chạy lại phép đo bằng lệnh <code>python main.py --count-tokens</code>
+    </footer>
+  </div>
+</body>
+</html>
